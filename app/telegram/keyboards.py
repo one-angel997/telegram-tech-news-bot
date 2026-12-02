@@ -20,10 +20,10 @@ def build_category_keyboard(categories):
     return InlineKeyboardMarkup(rows)
 
 
-def build_summary_keyboard(entries):
-    rows = []
-    for index, _ in enumerate(entries[:10]):
-        rows.append([
-            InlineKeyboardButton(f"Riassunto {index + 1}", callback_data=f"get_summary:{index}")
-        ])
-    return InlineKeyboardMarkup(rows)
+def build_summary_keyboard(index):
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton(
+            f"Riassunto {index + 1}",
+            callback_data=f"get_summary:{index}",
+        )
+    ]])

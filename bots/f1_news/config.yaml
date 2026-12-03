@@ -10,40 +10,8 @@ feeds:
   - https://motorsport.uol.com.br/rss/f1/
 
 categories:
-  weekend:
-    label: "🏁 Weekend GP"
-    keywords:
-      - gran premio
-      - gp
-      - gara
-      - qualifiche
-      - sprint
-  teams:
-    label: "🏎️ Team e piloti"
-    keywords:
-      - ferrari
-      - red bull
-      - mercedes
-      - mclaren
-      - verstappen
-      - leclerc
-      - piastri
-      - hamilton
-  tech:
-    label: "⚙️ Tecnologia"
-    keywords:
-      - aerodinamica
-      - telaio
-      - motore
-      - power unit
-      - sospensioni
-  news:
-    label: "📰 Generale"
-    keywords:
-      - f1
-      - formula 1
-      - paddock
-      - pit lane
+  general:
+    label: "📰 Tutte le notizie"
 
 llama:
   server_url: "http://127.0.0.1:8080"

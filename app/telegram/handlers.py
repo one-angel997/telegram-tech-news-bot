@@ -24,7 +24,7 @@ IMAGE_SUFFIXES = (".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp")
 
 
 def normalize_title(title: str) -> str:
-    return re.sub(r"\W+", " ", title.casefold()).strip()
+    return re.sub(r"\\W+", " ", title.casefold()).strip()
 
 
 def clean_summary(text: str) -> str:
@@ -77,7 +77,7 @@ def matches_category(entry, category_id: str, categories: dict) -> bool:
     text = f"{entry.get('title', '')} {entry.get('summary', '')}".casefold()
 
     return any(
-        re.search(rf"(?<!\w){re.escape(keyword.casefold())}(?!\w)", text)
+        re.search(rf"(?<!\\w){re.escape(keyword.casefold())}(?!\\w)", text)
         for keyword in keywords
     )
 
@@ -85,10 +85,15 @@ def matches_category(entry, category_id: str, categories: dict) -> bool:
 async def start(update: Update, context):
     config = get_config()
     categories = get_categories()
+    if len(categories) == 1:
+        category_id = next(iter(categories))
+        await list_news(update, context, category_id)
+        return
+
     bot_name = config.get("bot", {}).get("display_name", "News Bot")
 
     await update.message.reply_text(
-        f"Ciao! 👋\nSono il bot {bot_name}.\nScegli una categoria:",
+        f"Ciao! 👋\\nSono il bot {bot_name}.\\nScegli una categoria:",
         reply_markup=build_category_keyboard(categories),
     )
 
@@ -99,15 +104,17 @@ async def fetch_news(category_id: str = "all"):
     categories = get_categories()
     generic_urls = set(get_generic_feed_urls())
     specialist_urls = set(get_category_feed_urls(category_id))
+    has_single_category = len(categories) == 1
 
     for feed_url in get_feed_urls(category_id):
         feed = fetch_feed(feed_url)
         for item in feed.entries[:MAX_ENTRIES_PER_FEED]:
-            # Use keywords to classify articles from shared feeds. Specialist feeds
-            # are already selected for this category, so keep their relevant entries
-            # even when the publisher's wording omits a configured keyword.
+            # With one configured category it represents the complete news stream,
+            # so do not narrow shared feeds by keywords. With multiple categories,
+            # keep classifying articles from shared feeds as before.
             if (
-                category_id != "all"
+                not has_single_category
+                and category_id != "all"
                 and feed_url in generic_urls
                 and not matches_category(item, category_id, categories)
             ):
@@ -137,12 +144,15 @@ async def fetch_news(category_id: str = "all"):
     return entries[:MAX_NEWS_PER_REQUEST]
 
 
-async def list_news(update: Update, context, category_id: str = "all"):
+async def list_news(update, context, category_id: str = "all"):
     categories = get_categories()
+    has_single_category = len(categories) == 1
     category_name = (
         "tutte le categorie"
-        if category_id == "all"
-        else categories.get(category_id, {}).get("label", category_id)
+        if category_id == "all" and not has_single_category
+        else categories.get(category_id, {}).get("label", "tutte le notizie")
+        if category_id != "all"
+        else "tutte le notizie"
     )
 
     await update.effective_message.reply_text(
@@ -153,7 +163,7 @@ async def list_news(update: Update, context, category_id: str = "all"):
     if not entries:
         await update.effective_message.reply_text(
             f"Non ho trovato notizie per {category_name} al momento.",
-            reply_markup=build_category_keyboard(categories),
+            reply_markup=(None if has_single_category else build_category_keyboard(categories)),
         )
         return
 
@@ -167,18 +177,19 @@ async def list_news(update: Update, context, category_id: str = "all"):
 
         text = f"📰 {index + 1}. {entry['title']}"
         if entry["link"]:
-            text += f"\n{entry['link']}"
+            text += f"\\n{entry['link']}"
 
         await update.effective_message.reply_text(
             text,
             reply_markup=build_summary_keyboard(index),
         )
 
-    await asyncio.sleep(NEWS_SEND_DELAY_SECONDS)
-    await update.effective_message.reply_text(
-        "Scegli un'altra categoria per continuare:",
-        reply_markup=build_category_keyboard(categories),
-    )
+    if not has_single_category:
+        await asyncio.sleep(NEWS_SEND_DELAY_SECONDS)
+        await update.effective_message.reply_text(
+            "Scegli un'altra categoria per continuare:",
+            reply_markup=build_category_keyboard(categories),
+        )
 
 
 async def summary_callback(update: Update, context):
@@ -200,13 +211,13 @@ async def summary_callback(update: Update, context):
 
     entry = entries[idx]
     await query.message.reply_text(
-        f"📝 Sto preparando il riassunto di:\n{entry['title']}\nAttendi..."
+        f"📝 Sto preparando il riassunto di:\\n{entry['title']}\\nAttendi..."
     )
 
     try:
         summary = summarize_text(entry.get("content") or entry.get("title"), target_chars=600)
         await query.message.reply_text(
-            f"🔖 Riassunto:\n\n{summary}\n\nLink: {entry['link']}"
+            f"🔖 Riassunto:\\n\\n{summary}\\n\\nLink: {entry['link']}"
         )
     except RuntimeError as exc:
         logger.exception("Errore nel riassunto")

@@ -1,5 +1,6 @@
 import asyncio
 import re
+from urllib.parse import urlsplit
 
 from telegram import Update
 
@@ -19,6 +20,7 @@ from app.telegram.keyboards import build_category_keyboard, build_summary_keyboa
 NEWS_SEND_DELAY_SECONDS = 1
 MAX_NEWS_PER_REQUEST = 10
 MAX_ENTRIES_PER_FEED = 5
+IMAGE_SUFFIXES = (".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp")
 
 
 def normalize_title(title: str) -> str:
@@ -27,6 +29,43 @@ def normalize_title(title: str) -> str:
 
 def clean_summary(text: str) -> str:
     return re.sub(r"<[^>]+>", "", text or "")
+
+
+def is_image_url(url: str) -> bool:
+    return urlsplit(url).path.casefold().endswith(IMAGE_SUFFIXES)
+
+
+def get_entry_link(entry) -> str:
+    """Prefer the article's HTML alternate link over feed image/enclosure links."""
+    links = entry.get("links", [])
+    if isinstance(links, list):
+        for candidate in links:
+            href = candidate.get("href", "")
+            rel = candidate.get("rel", "")
+            media_type = candidate.get("type", "").casefold()
+            if (
+                href
+                and rel == "alternate"
+                and (not media_type or media_type == "text/html")
+                and not is_image_url(href)
+            ):
+                return href
+
+    link = entry.get("link", "")
+    if link and not is_image_url(link):
+        return link
+
+    # Some feeds expose the canonical article URL as id/guid instead of link.
+    for key in ("id", "guid"):
+        candidate = entry.get(key, "")
+        if (
+            isinstance(candidate, str)
+            and candidate.startswith(("http://", "https://"))
+            and not is_image_url(candidate)
+        ):
+            return candidate
+
+    return ""
 
 
 def matches_category(entry, category_id: str, categories: dict) -> bool:
@@ -75,7 +114,7 @@ async def fetch_news(category_id: str = "all"):
                 continue
 
             title = item.get("title") or "Senza titolo"
-            link = item.get("link") or ""
+            link = get_entry_link(item)
 
             key = normalize_title(title) or link
             if key in seen:

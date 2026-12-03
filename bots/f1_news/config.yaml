@@ -3,11 +3,23 @@ bot:
   token: "${TELEGRAM_BOT_TOKEN}"
 
 feeds:
+  # Fonti italiane
+  - https://www.formulapassion.it/feed
+  - https://it.motorsport.com/rss/f1/news/
+  - https://www.gpone.com/feed
+  - https://www.autosprint.it/feed
+  - https://sport.sky.it/formula-1.xml
+
+  # Fonti internazionali
   - https://www.racefans.net/feed/
   - https://www.formula1.com/content/fom-website/en/latest-headlines.rss
+  - https://www.the-race.com/feed/
+  - https://www.motorsport.com/rss/f1/news/
   - https://www.autosport.com/rss/f1/
-  - https://www.gpblog.com/en/rss.xml
-  - https://motorsport.uol.com.br/rss/f1/
+  - https://www.bbc.com/sport/formula1/rss.xml
+
+  # Approfondimenti tecnici
+  - https://www.racecar-engineering.com/feed/
 
 categories:
   general:

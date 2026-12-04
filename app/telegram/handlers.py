@@ -24,7 +24,7 @@ IMAGE_SUFFIXES = (".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp")
 
 
 def normalize_title(title: str) -> str:
-    return re.sub(r"\\W+", " ", title.casefold()).strip()
+    return re.sub(r"\W+", " ", title.casefold()).strip()
 
 
 def clean_summary(text: str) -> str:
@@ -77,7 +77,7 @@ def matches_category(entry, category_id: str, categories: dict) -> bool:
     text = f"{entry.get('title', '')} {entry.get('summary', '')}".casefold()
 
     return any(
-        re.search(rf"(?<!\\w){re.escape(keyword.casefold())}(?!\\w)", text)
+        re.search(rf"(?<!\w){re.escape(keyword.casefold())}(?!\w)", text)
         for keyword in keywords
     )
 
@@ -93,7 +93,7 @@ async def start(update: Update, context):
     bot_name = config.get("bot", {}).get("display_name", "News Bot")
 
     await update.message.reply_text(
-        f"Ciao! 👋\\nSono il bot {bot_name}.\\nScegli una categoria:",
+        f"Ciao! 👋\nSono il bot {bot_name}.\nScegli una categoria:",
         reply_markup=build_category_keyboard(categories),
     )
 
@@ -177,7 +177,7 @@ async def list_news(update, context, category_id: str = "all"):
 
         text = f"📰 {index + 1}. {entry['title']}"
         if entry["link"]:
-            text += f"\\n{entry['link']}"
+            text += f"\n{entry['link']}"
 
         await update.effective_message.reply_text(
             text,
@@ -211,13 +211,13 @@ async def summary_callback(update: Update, context):
 
     entry = entries[idx]
     await query.message.reply_text(
-        f"📝 Sto preparando il riassunto di:\\n{entry['title']}\\nAttendi..."
+        f"📝 Sto preparando il riassunto di:\n{entry['title']}\nAttendi..."
     )
 
     try:
         summary = summarize_text(entry.get("content") or entry.get("title"), target_chars=600)
         await query.message.reply_text(
-            f"🔖 Riassunto:\\n\\n{summary}\\n\\nLink: {entry['link']}"
+            f"🔖 Riassunto:\n\n{summary}\n\nLink: {entry['link']}"
         )
     except RuntimeError as exc:
         logger.exception("Errore nel riassunto")
